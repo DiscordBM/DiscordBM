@@ -2921,6 +2921,16 @@ public enum Payloads {
             validateCharacterCountDoesNotExceed(platform_name, max: 50, name: "platform_name")
             validateCharacterCountDoesNotExceed(platform_username, max: 100, name: "platform_username")
             for (key, value) in metadata ?? [:] {
+                validateCharacterCountInRange(key, min: 1, max: 50, name: "metadata[\(key)]")
+                let keyHasOnlyAllowedCharacters = key.unicodeScalars.allSatisfy {
+                    ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_"
+                }
+                if !keyHasOnlyAllowedCharacters {
+                    ValidationFailure.hasPrecondition(
+                        name: "metadata[\(key)]",
+                        reason: "Can only contain a-z, 0-9 and _ characters"
+                    )
+                }
                 validateCharacterCountDoesNotExceed(value, max: 100, name: "metadata[\(key)]")
             }
         }

@@ -66,6 +66,13 @@ public struct ApplicationRoleConnectionMetadata: Sendable, Codable, ValidatableP
     }
 
     public func validate() -> [ValidationFailure] {
+        validateCharacterCountInRange(key, min: 1, max: 50, name: "key")
+        let keyHasOnlyAllowedCharacters = key.unicodeScalars.allSatisfy {
+            ("a"..."z").contains($0) || ("0"..."9").contains($0) || $0 == "_"
+        }
+        if !keyHasOnlyAllowedCharacters {
+            ValidationFailure.hasPrecondition(name: "key", reason: "Can only contain a-z, 0-9 and _ characters")
+        }
         validateCharacterCountInRange(name, min: 1, max: 100, name: "name")
         validateCharacterCountInRange(description, min: 1, max: 200, name: "description")
     }
