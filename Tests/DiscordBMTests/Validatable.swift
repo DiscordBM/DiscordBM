@@ -309,6 +309,46 @@ class ValidatablePayloadTests: XCTestCase, @unchecked Sendable, ValidatablePaylo
         }
     }
 
+    func testApplicationRoleConnectionMetadataKeyValidation() throws {
+        func validateKey(_ key: String) -> [[ValidationFailure]] {
+            [
+                ApplicationRoleConnectionMetadata(
+                    type: .integerGreaterThanOrEqual,
+                    key: key,
+                    name: "Cookies Eaten",
+                    description: "Cookies Eaten Greater Than"
+                ).validate(),
+                DiscordUser.ApplicationRoleConnection(metadata: [key: "1"]).validate(),
+                Payloads.UpdateUserApplicationRoleConnection(metadata: [key: "1"]).validate(),
+            ]
+        }
+
+        for key in ["cookies_eaten_2", String(repeating: "a", count: 50)] {
+            XCTAssertEqual(validateKey(key), [[], [], []])
+        }
+        for key in ["", String(repeating: "a", count: 51)] {
+            XCTAssertEqual(
+                validateKey(key),
+                [
+                    [.characterCountOutOfRange(name: "key", min: 1, max: 50)],
+                    [.characterCountOutOfRange(name: "metadata[\(key)]", min: 1, max: 50)],
+                    [.characterCountOutOfRange(name: "metadata[\(key)]", min: 1, max: 50)],
+                ]
+            )
+        }
+        let reason = "Can only contain a-z, 0-9 and _ characters"
+        for key in ["Cookies", "cookies-eaten", "cookiés"] {
+            XCTAssertEqual(
+                validateKey(key),
+                [
+                    [.hasPrecondition(name: "key", reason: reason)],
+                    [.hasPrecondition(name: "metadata[\(key)]", reason: reason)],
+                    [.hasPrecondition(name: "metadata[\(key)]", reason: reason)],
+                ]
+            )
+        }
+    }
+
     func testComponentsValidation() throws {
         let button: Interaction.ActionRow.Component = .button(.init(style: .primary, label: "a", custom_id: "a"))
         let textDisplay: Interaction.ActionRow.Component = .textDisplay(.init(content: "a"))
